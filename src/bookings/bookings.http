@@ -1,0 +1,96 @@
+@baseUrl = http://localhost:3000/v1/bookings
+
+### เส้นทางปกติ (Valid Cases)
+
+### 1. ดึงข้อมูลการจองทั้งหมด (พร้อม Query & Pagination)
+GET {{baseUrl}}?room=R301&date=2026-12-01&page=1&limit=10
+
+### 2. ค้นหาการจองตามชื่อผู้จอง
+GET {{baseUrl}}/search?q=Somchai
+
+### 3. ดึงข้อมูลการจองรายตัวตาม ID
+GET {{baseUrl}}/1
+
+### 4. สร้างการจองใหม่ถูกต้อง (201 Created)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "Niran Sukjai",
+  "date": "2026-12-10",
+  "startHour": 9,
+  "hours": 3
+}
+
+### 5. แก้ไขข้อมูลการจองบางส่วนถูกต้อง (PATCH)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "hours": 2,
+  "bookedBy": "Somchai Updated"
+}
+
+### 6. ลบข้อมูลการจองตาม ID (DELETE -> 204)
+DELETE {{baseUrl}}/4
+
+
+### เคสส่งข้อมูลผิด (Invalid Cases >= 6 กรณี)
+
+### ผิด 1: PATCH ด้วย body ว่าง {}
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{}
+
+### ผิด 2: ส่ง id แนบมาใน PATCH body (Mass Assignment / strict)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "id": 999,
+  "hours": 1
+}
+
+### ผิด 3: เงื่อนไขข้ามฟิลด์เกิน 20 นาฬิกา (startHour 18 + hours 3 = 21)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookedBy": "Suda Kaew",
+  "date": "2026-12-11",
+  "startHour": 18,
+  "hours": 3
+}
+
+### ผิด 4: วันที่ไม่มีอยู่จริงตามปฏิทิน (2026-02-31)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R401",
+  "bookedBy": "Suda Kaew",
+  "date": "2026-02-31",
+  "startHour": 10,
+  "hours": 2
+}
+
+### ผิด 5: room ไม่อยู่ใน enum ที่กำหนด
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R999",
+  "bookedBy": "Suda Kaew",
+  "date": "2026-12-12",
+  "startHour": 10,
+  "hours": 2
+}
+
+### ผิด 6: ค้นหาโดยไม่ส่ง query q หรือส่ง q เป็นช่องว่าง
+GET {{baseUrl}}/search?q=%20%20
+
+### ผิด 7: Route Parameter id ไม่ใช่ตัวเลข (ParseIntPipe)
+GET {{baseUrl}}/abc

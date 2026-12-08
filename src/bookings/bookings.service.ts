@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { bookings } from './bookings.data.js';
-import { CreateBookingDto } from './dto/create-booking.dto.js';
+import type { CreateBookingDto, UpdateBookingDto } from './schemas/booking.schema.js';
 
 export type Booking = {
   id: number;
@@ -15,32 +15,7 @@ export type Booking = {
 export class BookingsService {
   private bookings: Booking[] = bookings;
 
-  private isValidDateYYYYMMDD(value: string): boolean {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      return false;
-    }
-    const [yearStr, monthStr, dayStr] = value.split('-');
-    const year = Number(yearStr);
-    const month = Number(monthStr);
-    const day = Number(dayStr);
-
-    if (month < 1 || month > 12 || day < 1 || day > 31) {
-      return false;
-    }
-
-    const parsed = new Date(Date.UTC(year, month - 1, day));
-    return (
-      parsed.getUTCFullYear() === year &&
-      parsed.getUTCMonth() === month - 1 &&
-      parsed.getUTCDate() === day
-    );
-  }
-
-  findAll(room?: string, date?: string, startHour?: string): Booking[] {
-    if (date !== undefined && !this.isValidDateYYYYMMDD(date)) {
-      throw new BadRequestException('date must be in YYYY-MM-DD format');
-    }
-
+  findAll(room?: string, date?: string, startHour?: string, page = 1, limit = 10) {
     let parsedStartHour: number | undefined;
     if (startHour !== undefined) {
       if (!/^-?\d+$/.test(startHour.trim())) {
@@ -56,33 +31,45 @@ export class BookingsService {
       }
     }
 
-    return this.bookings.filter((item) => {
+    const filtered = this.bookings.filter((item) => {
       const matchRoom = room ? item.room === room : true;
       const matchDate = date ? item.date === date : true;
       const matchStartHour =
         parsedStartHour !== undefined ? item.startHour === parsedStartHour : true;
       return matchRoom && matchDate && matchStartHour;
     });
+
+    const start = (page - 1) * limit;
+    return {
+      data: filtered.slice(start, start + limit),
+      total: filtered.length,
+      page,
+      limit,
+    };
   }
 
-  search(q?: string): Booking[] {
-    const keyword = (q ?? '').trim().toLowerCase();
+  search(q: string): Booking[] {
+    const keyword = q.trim().toLowerCase();
     return this.bookings.filter((item) =>
       item.bookedBy.toLowerCase().includes(keyword),
     );
   }
 
-  create(dto: CreateBookingDto): Booking {
-    if (!this.isValidDateYYYYMMDD(dto.date)) {
-      throw new BadRequestException('date must be in YYYY-MM-DD format');
+  findOne(id: number): Booking {
+    const found = this.bookings.find((item) => item.id === id);
+    if (!found) {
+      throw new NotFoundException(`Booking with id ${id} not found`);
     }
+    return found;
+  }
 
+  create(dto: CreateBookingDto): Booking {
     const nextId =
       this.bookings.length > 0 ? Math.max(...this.bookings.map((b) => b.id)) + 1 : 1;
 
     const created: Booking = {
       id: nextId,
-      room: dto.room.trim(),
+      room: dto.room,
       bookedBy: dto.bookedBy.trim(),
       date: dto.date,
       startHour: dto.startHour,
@@ -91,5 +78,42 @@ export class BookingsService {
 
     this.bookings.push(created);
     return created;
+  }
+
+  update(id: number, dto: UpdateBookingDto): Booking {
+    const index = this.bookings.findIndex((item) => item.id === id);
+    if (index === -1) {
+      throw new NotFoundException(`Booking with id ${id} not found`);
+    }
+
+    const current = this.bookings[index];
+    const nextStartHour = dto.startHour ?? current.startHour;
+    const nextHours = dto.hours ?? current.hours;
+
+    if (nextStartHour + nextHours > 20) {
+      throw new BadRequestException(
+        'เวลาสิ้นสุดการจอง (startHour + hours) ต้องไม่เกิน 20 นาฬิกา',
+      );
+    }
+
+    const updated: Booking = {
+      ...current,
+      room: dto.room ?? current.room,
+      bookedBy: dto.bookedBy !== undefined ? dto.bookedBy.trim() : current.bookedBy,
+      date: dto.date ?? current.date,
+      startHour: nextStartHour,
+      hours: nextHours,
+    };
+
+    this.bookings[index] = updated;
+    return updated;
+  }
+
+  remove(id: number): void {
+    const index = this.bookings.findIndex((item) => item.id === id);
+    if (index === -1) {
+      throw new NotFoundException(`Booking with id ${id} not found`);
+    }
+    this.bookings.splice(index, 1);
   }
 }

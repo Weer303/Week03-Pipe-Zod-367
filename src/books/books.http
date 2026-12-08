@@ -1,0 +1,62 @@
+@baseUrl = http://localhost:3000/v1/books
+
+### 5.3 ทดสอบและบันทึกผล
+
+### 1. GET /v1/books?page=1&limit=3 -> 200
+GET {{baseUrl}}?page=1&limit=3
+
+### 2. GET /v1/books?page=0 -> 400 (errors ระบุ field: 'page')
+GET {{baseUrl}}?page=0
+
+### 3. GET /v1/books?limit=100 -> 400 (errors ระบุ field: 'limit')
+GET {{baseUrl}}?limit=100
+
+### 4. GET /v1/books?category=unknown -> 400 (errors ระบุ field: 'category')
+GET {{baseUrl}}?category=unknown
+
+### 5. GET /v1/books/search?q= -> 400 (หลัง trim() แล้วเป็นค่าว่าง)
+GET {{baseUrl}}/search?q=
+
+### 6. POST /v1/books -> 400 (ไม่ส่ง title และ price ติดลบ)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "author": "Somchai Jai-dee",
+  "category": "programming",
+  "price": -50,
+  "year": 2566
+}
+
+### 7. POST /v1/books -> 201 (แอบส่ง id: 1 มาด้วย -> id ถูกตัดทิ้ง และได้ id ถัดไป)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "Clean Architecture Guide",
+  "author": "Robert C.",
+  "category": "programming",
+  "price": 350,
+  "year": 2566
+}
+
+### 8. PATCH /v1/books/3 ด้วย Body {} -> 400 (ต้องระบุข้อมูลอย่างน้อย 1 เขตข้อมูล)
+PATCH {{baseUrl}}/3
+Content-Type: application/json
+
+{}
+
+### 9. PATCH /v1/books/3 ด้วย { "id": 99 } -> 400 (คีย์ไม่รู้จัก + อย่างน้อย 1 เขตข้อมูล)
+PATCH {{baseUrl}}/3
+Content-Type: application/json
+
+{
+  "id": 99
+}
+
+### 10. GET /v1/books/abc -> 400 (จาก ParseIntPipe ไม่มีอาเรย์ errors)
+GET {{baseUrl}}/abc
+
+### 11. GET /v1/books/99 -> 404 (ไม่พบรายการ)
+GET {{baseUrl}}/99

@@ -1,0 +1,105 @@
+@baseUrl = http://localhost:3000/v1/menus
+
+### เส้นทางปกติ (Valid Cases)
+
+### 1. ดึงข้อมูลเมนูทั้งหมด (พร้อม Query & Pagination)
+GET {{baseUrl}}?category=rice&maxPrice=100&page=1&limit=10
+
+### 2. ค้นหาเมนูตามชื่อหรือชื่อร้าน
+GET {{baseUrl}}/search?q=Tea
+
+### 3. ดึงข้อมูลเมนูรายตัวตาม ID
+GET {{baseUrl}}/1
+
+### 4. สร้างเมนูใหม่ถูกต้อง (201 Created)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Khao Man Gai",
+  "shop": "Kru Aoy Kitchen",
+  "category": "rice",
+  "price": 50,
+  "spicyLevel": 1
+}
+
+### 5. แก้ไขข้อมูลเมนูบางส่วนถูกต้อง (PATCH)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "price": 55,
+  "spicyLevel": 3
+}
+
+### 6. ลบข้อมูลเมนูตาม ID (DELETE -> 204)
+DELETE {{baseUrl}}/4
+
+
+### เคสส่งข้อมูลผิด (Invalid Cases >= 6 กรณี)
+
+### ผิด 1: PATCH ด้วย body ว่าง {}
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{}
+
+### ผิด 2: ส่งฟิลด์เกิน / ส่ง id มาใน PATCH body
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "id": 99,
+  "price": 60
+}
+
+### ผิด 3: category เป็น 'drink' แต่ spicyLevel ไม่เป็น 0
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Spicy Lemon Soda",
+  "shop": "Sweet Corner",
+  "category": "drink",
+  "price": 35,
+  "spicyLevel": 2
+}
+
+### ผิด 4: price ต่ำกว่าช่วงที่กำหนด (5 ต่ำกว่าขั้นต่ำ 10)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Mini Toast",
+  "shop": "Sweet Corner",
+  "category": "dessert",
+  "price": 5,
+  "spicyLevel": 0
+}
+
+### ผิด 5: spicyLevel เกินช่วงที่กำหนด (8 เกินสูงสุด 5)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Super Hot Noodle",
+  "shop": "Noodle House",
+  "category": "noodle",
+  "price": 60,
+  "spicyLevel": 8
+}
+
+### ผิด 6: category ไม่อยู่ในรายการที่กำหนด
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Steak",
+  "shop": "Grill Bar",
+  "category": "steak",
+  "price": 199,
+  "spicyLevel": 0
+}
+
+### ผิด 7: Route Parameter id ไม่ใช่ตัวเลข (ParseIntPipe)
+GET {{baseUrl}}/xyz
